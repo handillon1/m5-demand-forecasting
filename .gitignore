@@ -1,9 +1,9 @@
 # Data — never commit
 data/raw/
 data/processed/
-tableau/data/!tableau/data/*.csv
 *.parquet
 *.csv
+!tableau/data/*.csv
 
 # Models — regenerable; some are large
 models/
@@ -33,8 +33,3 @@ desktop.ini
 # Tableau backups
 *.twbx.bak
 ~$*
-
-# Build artifacts from this conversation
-outputs/
-build_doc.js
-*.log

@@ -1,7 +1,8 @@
 # Demand Forecast Pilot — Results Memo
 
 **To:** VP Merchandising, Category Managers
-**From:** Mark Mairs, Data Science PM
+**From:** Dillon Han, Data Science PM
+**Note:** Simulated business case. The audience and the baseline stock-out/over-stock figures in Background are illustrative, not from the data.
 **Date:** May 2026
 **Status:** FINAL
 

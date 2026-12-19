@@ -1,6 +1,6 @@
 # Product Requirements Doc — M5 Demand Forecast v1
 
-**Owner:** Mark Mairs
+**Owner:** Dillon Han
 **Last updated:** May 2026
 **Status:** Phase 3 complete; Phase 4 (A/B test) in progress
 

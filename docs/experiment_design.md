@@ -2,8 +2,8 @@
 
 **Pre-registered on:** May 2026 (BEFORE results were unblinded)
 **Post-script added on:** May 2026 (AFTER analysis completed)
-**Owner:** Mark Mairs
-**Status:** Pre-registration honored; results in `docs/PM_memo_final.md`.
+**Owner:** Dillon Han
+**Status:** Pre-registration honored; results in `docs/PM_memo.m`.
 
 ---
 
@@ -133,7 +133,7 @@ The trimmed, stratified, and power analyses were added **after** the pre-registe
 
 Decision rule applied as written: **p < 0.05 AND lift > 0 AND no guardrail trip → recommend rollout, sequenced by category.**
 
-The full rollout recommendation, including phased plan and pre-rollout gates, is documented in `docs/PM_memo_final.md`.
+The full rollout recommendation, including phased plan and pre-rollout gates, is documented in `docs/PM_memo.m`.
 
 ## What we learned about the design (for v2)
 

@@ -1,7 +1,7 @@
 # M5 Demand Forecast — Model Card
 
 **Model:** `lgbm_v1` (point) + `lgbm_q{025,250,500,750,975}` (quantile)
-**Author:** Mark Mairs
+**Author:** Dillon Han
 **Last updated:** May 2026
 
 ---
