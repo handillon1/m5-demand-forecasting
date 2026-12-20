@@ -1,5 +1,0 @@
-# Extra packages for the spark/ scripts (on top of the project's pandas / lightgbm env)
-pyspark==3.5.3      # supports Java 8/11/17; use Java 17
-pyarrow>=14
-pandas<3            # PySpark 3.5 does not support pandas 3
-lightgbm

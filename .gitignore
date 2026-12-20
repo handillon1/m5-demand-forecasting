@@ -33,3 +33,8 @@ desktop.ini
 # Tableau backups
 *.twbx.bak
 ~$*
+
+# Local experiments, not part of the project
+spark/
+notebooks/*.py
+docs/experiment_design_v2.md
