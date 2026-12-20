@@ -100,43 +100,52 @@ Both should be checked *before* unblinding the primary result.
 
 # Post-script: results and deviations from the plan
 
-*Added after analysis was complete. Documents what was actually run vs. what was pre-registered, in keeping with experimentation best practice.*
+*Added after analysis was complete. Documents what was actually run vs. what was pre-registered, in keeping with experimentation best practice. Updated December 2026 with the paired analysis.*
 
 ## Deviations from pre-registration
 
 | Item | Planned | Actual | Justification |
 |---|---|---|---|
-| Arm sizes | 100 / 100 | 99 / 101 | Integer division across odd state SKU counts (CA=81, WI=63). Within the "roughly balanced" tolerance of the plan. Welch's t-test handles unequal arms. |
-| Within-SKU σ assumption | ~1.5 | ~5.6 (observed pooled SE on per-SKU mean) | Phase 3 RMSE was a unit-level metric, not a dollar KPI metric. Real σ was higher than pre-analysis estimate, which explains the lower-than-planned post-hoc power (see below). |
+| Arm sizes | 100 / 100 | 99 / 101 | Integer division across odd state counts (CA=81, WI=63). Welch's t-test handles unequal arms. |
+| Sample-size rationale | σ ≈ 1.5 to detect 0.4 units/day | σ ≈ $29–$48 per product (KPI is in dollars) | The pre-registered power calculation used unit-level error from Phase 3, but the KPI is measured in dollars, so the planned n gave far less power than intended. |
+| Bias guardrail | Treatment bias within ±10% of control bias | **Tripped as written** (control +0.78, treatment −0.31 units/day; relative drift 139.8%) | The rule compares against control's bias, which is near zero, so any difference looks large. On the PRD's absolute rule (bias within ±3% of mean sales), LightGBM passes (−1.0% on the top 200, −1.4% on all eligible) and seasonal-naive does not (+3.5%, −3.4%). The earlier version of this post-script reported −0.058 / −0.026; those were the all-product figures from notebook 03, not the experiment's arms. |
+| **Main analysis** | Welch's t-test between randomized arms | **Paired t-test on the same 200 products under both forecasts** | Offline, both forecasts exist for every product. The randomized arms differed before treatment: under the same seasonal-naive forecast, treatment-arm products averaged $44.02/day vs $37.87 for control. The paired comparison removes that difference. The pre-registered test is still reported below. |
 
-No other deviations. Decision rule was applied as written.
+## Results
 
-## Pre-registered analyses run
+### Main result (paired, post-hoc)
 
-| Analysis | Outcome | File / cell |
-|---|---|---|
-| Primary Welch's t-test | t=+2.164, p=0.032 | Cell 7 |
-| 95% bootstrap CI for lift | [+$1.77, +$23.42] | Cell 7 |
-| Cohen's d | +0.305 | Cell 7 |
-| Bias guardrail check | Control −0.058, Treatment −0.026; within ±10% | Cell 6 |
-| Forecast coverage check | All 200 SKUs covered 28 days | Cell 6 |
-| Category cut | Exploratory; no subgroup significant | Cell 8 |
-| State cut | Exploratory; no subgroup significant | Cell 8 |
-| Cost-coefficient sensitivity (supplementary) | Significant at 20%/100% and 10%/200%; non-significant at 30%/50% | Cell 11 |
-| Trimmed-mean robustness (supplementary, post-hoc) | Lift +$8.62, p=0.013 — stronger than untrimmed | Cell 16 |
-| Stratified analysis (supplementary, post-hoc) | $12.37 ≈ pooled $12.08, no compositional bias | Cell 17 |
-| Post-hoc power retrospective (supplementary, post-hoc) | 58%; need ~332/arm for 80% | Cell 14 |
+| Analysis | Outcome |
+|---|---|
+| Paired lift, same 200 products | **+$6.18/product/day (+15.1%)**, 95% CI [+$4.75, +$7.61], t = 8.52, p < 0.001 |
+| Products where LightGBM earns more | 84% |
+| By category | Foods +$5.72 (+13.5%), Household +$7.64 (+26.7%), Hobbies +$6.67 (+12.1%) |
+| Cost sensitivity | Significant in all three scenarios: 30%/50% +12.2%, 20%/100% +15.1%, 10%/200% +29.2% |
+| All 30,100 eligible products | +$745K over 28 days, ~$9.7M annualized; LightGBM better on 79% |
 
-The trimmed, stratified, and power analyses were added **after** the pre-registered tests had been run and reported. They are clearly flagged as exploratory/supplementary in the memo and serve only to validate the robustness of the pre-registered primary result — not to replace or override it.
+### Pre-registered analyses (randomized arms)
+
+| Analysis | Outcome |
+|---|---|
+| Primary Welch's t-test | +$12.08/product/day (+31.9%), t = +2.164, p = 0.032 |
+| 95% bootstrap CI | [+$1.77, +$23.42] |
+| Cohen's d | +0.305 |
+| Forecast coverage check | All 200 products covered for 28 days |
+| Category and state cuts | Exploratory; no subgroup significant |
+| Cost sensitivity (supplementary) | Significant at 20%/100% and 10%/200%; not at 30%/50% (p = 0.066) |
+| Trimmed mean (supplementary) | +$8.62, p = 0.013 |
+| Stratified by category (supplementary) | +$12.37 |
+
+The randomized estimate is about twice the paired one because of the head start described above. The 2.5%-trimmed and stratified checks couldn't detect this, since both still compare different products. A post-hoc power calculation and a "rank-paired win rate" in earlier versions of the notebook were removed: post-hoc power doesn't add information beyond the p-value, and the win rate compared sorted lists of different products.
 
 ## Decision applied
 
-Decision rule applied as written: **p < 0.05 AND lift > 0 AND no guardrail trip → recommend rollout, sequenced by category.**
+Under the rule as written, the guardrail trip means "recommend investigation; do not ship." The investigation found that the guardrail's relative definition was the problem, not the forecast: LightGBM's bias is within the PRD's ±3% rule. With the paired result positive and significant (p < 0.001) and the guardrail met on the absolute definition: **recommend rollout, sequenced by category, confirmed by a live store pilot.** See `docs/PM_memo.md`.
 
-The full rollout recommendation, including phased plan and pre-rollout gates, is documented in `docs/PM_memo.m`.
+## What we learned about the design (for next time)
 
-## What we learned about the design (for v2)
-
-- **n=200 was too small** for the observed σ. Future tests on this KPI should target n ≥ 400 per arm.
-- **Block randomization on state did not balance category exposure** — Foods got 142/200, Hobbies got 20/200. Future tests should stratify on category as well, or use two-stage randomization.
-- **Cost coefficients matter more than expected.** The result's significance depends on cost assumption choices that should be locked in with finance *before* running future experiments.
+- **In an offline evaluation, compare each product with itself.** Both forecasts can be scored for every product, so randomizing products into arms only adds noise and can mislead, as it did here.
+- **Write guardrails as absolute limits** (bias within ±3% of mean sales), not relative to the control's value.
+- **Check the units in the power calculation.** The planned σ came from unit-level forecast error, but the KPI is in dollars.
+- **Lock cost coefficients with finance before the analysis.** The paired result holds under all three scenarios tested, but the dollar estimate depends on them.
+- **The real confirmation is a live pilot,** where orders, lead times and shelf limits affect results in ways an offline comparison can't capture.

@@ -3,16 +3,18 @@
 **To:** VP Merchandising, Category Managers
 **From:** Dillon Han, Data Science PM
 **Note:** Simulated business case. The audience and the baseline stock-out/over-stock figures in Background are illustrative, not from the data.
-**Date:** May 2026
+**Date:** May 2026 (results updated December 2026)
 **Status:** FINAL
 
 ---
 
 ## TL;DR
 
-A LightGBM forecaster trained on 2.7 years of historical sales **delivers a statistically significant +$12.08/SKU/day lift** in cost-adjusted gross margin (p=0.032, 95% CI [+$1.77, +$23.42]) over our current seasonal-naive baseline, in a pre-registered A/B test on 200 top-revenue SKUs. The effect is **broad-based, not outlier-driven** (trimmed p=0.013) and **robust to compositional bias** (stratified estimate $12.37 ≈ pooled $12.08).
+Replacing our seasonal-naive forecast with a LightGBM model **raises cost-adjusted gross margin by $6.18 per product per day (+15.1%)** on our 200 highest-revenue products (95% CI $4.75–$7.61, p < 0.001). LightGBM earns more margin on **84% of those products**, and on **79% of all 30,100 eligible products**. Across all eligible products, the offline estimate is **+$745K over the 28-day test window, about $9.7M a year**.
 
-**Recommendation: phased rollout starting with Foods, with a parallel confirmation test before full deployment.** Projected annualized impact across all 30,490 SKUs: **$19.7M (lower CI) to $260M (upper CI)**, point estimate $134M.
+**Recommendation: phased rollout starting with Foods (about $5.5M of the annual estimate), confirmed by a live store pilot before full deployment.**
+
+The originally reported lift (+$12.08, +31.9%) compared two different groups of products. About half of it came from the treatment group's products already earning more under the *same* forecast. The paired comparison below removes that difference.
 
 ---
 
@@ -25,68 +27,80 @@ We hypothesized that a global LightGBM model with Tweedie objective, trained on 
 ## Method
 
 - **Pre-registration:** hypothesis, KPI formula, sample size, α=0.05, and decision rule were committed to `docs/experiment_design.md` before any results were unblinded.
-- **Sample:** top 200 SKUs by trailing-90-day revenue, block-randomized within state (final split 99 control / 101 treatment).
-- **KPI per (SKU, day):** revenue captured − overstock cost (20% × price × overstock units) − stockout cost (100% × price × stockout units). Per-SKU average over the 28-day test window (2016-04-25 → 2016-05-22) becomes the unit of analysis.
-- **Primary test:** Welch's two-sided t-test, α=0.05. Supplementary: 95% bootstrap CI (10,000 resamples), Cohen's d, 2.5%-trimmed mean test, category-stratified estimate, three-scenario cost sensitivity.
+- **KPI per (product, day):** revenue captured − overstock cost (20% × price × overstock units) − stockout cost (100% × price × stockout units), averaged over the 28-day test window (2016-04-25 → 2016-05-22).
+- **Pre-registered design:** top 200 products by trailing-90-day revenue, randomized into two arms within state (99 control / 101 treatment), compared with Welch's t-test.
+- **Main analysis (paired):** because this is an offline evaluation, both forecasts exist for every product. Each of the same 200 products is scored under both forecasts and compared with itself (paired t-test). This removes product-to-product differences between the arms, which the randomized comparison mixes into its estimate.
+- **Population impact:** the same paired comparison summed over all 30,100 eligible products, using actual prices.
 
-Full method and analysis code: `notebooks/04_ab_test_analysis.ipynb`.
+Full analysis code: `notebooks/04_ab_test_analytics.ipynb`.
 
 ## Results
 
-| Metric | Control (Naive) | Treatment (LightGBM) | Δ |
+### Main result: paired comparison (same 200 products, both forecasts)
+
+| Metric | Seasonal-naive | LightGBM | Difference |
 |---|---|---|---|
-| Mean daily KPI per SKU | $37.88 | $49.95 | **+$12.08** |
-| Relative lift | — | — | **+31.89%** |
-| 95% bootstrap CI for lift | — | — | [+$1.77, +$23.42] |
-| Welch's t-statistic | — | — | +2.164 |
-| p-value (two-sided) | — | — | **0.032** |
-| Cohen's d | — | — | +0.305 |
-| 2.5%-trimmed lift | — | — | +$8.62, p=0.013 |
-| Forecast bias (guardrail) | −0.058 | −0.026 | within ±10% ✓ |
+| Mean daily margin per product | $40.98 | $47.16 | **+$6.18 (+15.1%)** |
+| 95% CI for the lift | — | — | [+$4.75, +$7.61] |
+| Paired t-test | — | — | t = 8.52, p < 0.001 |
+| Products where LightGBM earns more | — | — | **84%** |
 
-**The pre-registered null is rejected.** Treatment delivered a positive, statistically significant lift that strengthens (lower p-value) after trimming outliers — proving the effect is distributional, not driven by a small number of high-volume SKUs.
+### By category (paired)
 
-### By category (exploratory; not corrected for multiple comparisons)
-
-| Category | n | Lift | Comment |
+| Category | Products | Lift per product per day | LightGBM better on |
 |---|---|---|---|
-| Foods | 142 | **+$6.57** | Most defensible: largest, most balanced sample |
-| Household | 38 | +$9.78 | Directionally consistent with pooled |
-| Hobbies | 20 | +$58.43 | **Outlier-driven** (2 SKUs at TX_3 dominate); do not quote |
+| Foods | 142 | +$5.72 (+13.5%) | 83% |
+| Household | 38 | +$7.64 (+26.7%) | 87% |
+| Hobbies | 20 | +$6.67 (+12.1%) | 80% |
 
-No category individually reaches p<0.05 — the pooled significance reflects directional consistency, not subgroup-level wins.
+The randomized comparison had shown Hobbies at +158%. That came from which Hobbies products happened to land in each arm; scored under both forecasts, Hobbies behaves like the other categories.
 
-### Robustness checks
+### Robustness
 
-- **Cost sensitivity:** the result is significant at the pre-registered 20%/100% cost weights (p=0.032) and at a more aggressive 10%/200% scenario (p=0.005), but tilts non-significant at a conservative 30%/50% scenario (p=0.066). Outcome is sensitive to the cost coefficient choice.
-- **Power retrospective:** observed post-hoc power was 58%. A confirmation test would need ~332 SKUs per arm to reach 80% power, ~445 for 90%.
+- **Cost assumptions:** the paired lift is positive and significant under all three cost scenarios: conservative 30%/50% (+$5.75, +12.2%), pre-registered 20%/100% (+$6.18, +15.1%), aggressive 10%/200% (+$7.79, +29.2%). The decision doesn't depend on the cost coefficients.
+- **Forecast bias:** LightGBM's bias is −1.0% of mean sales on the top 200 products and −1.4% across all eligible products, within the PRD's ±3% guardrail. Seasonal-naive is outside it (+3.5% and −3.4%).
+
+### Population impact (offline estimate)
+
+| Category | Eligible products | Margin lift, 28 days | Annualized |
+|---|---|---|---|
+| Foods | 14,230 | +$420K | ~$5.5M |
+| Household | 10,329 | +$234K | ~$3.1M |
+| Hobbies | 5,541 | +$90K | ~$1.2M |
+| **Total** | **30,100** | **+$745K** | **~$9.7M** (95% CI $9.4M–$10.0M) |
+
+This assumes stock follows each forecast exactly and that the 28-day window is typical of the year. It covers only the 10 stores in the data.
+
+### The pre-registered randomized comparison
+
+As registered, the randomized comparison showed +$12.08/product/day (p = 0.032, 95% CI $1.77–$23.42). Under the *same* seasonal-naive forecast, the treatment arm's products already averaged $44.02/day versus $37.87 for the control arm. That $6.15 head start accounts for about half of the reported lift. The paired result replaces it as the main estimate; the full comparison and the deviation are documented in `docs/experiment_design.md`.
 
 ## Recommendation
 
-**Phased rollout, with full deployment gated on a confirmation test.**
+**Phased rollout, confirmed by a live pilot.**
 
-**Phase 1 (next 28 days) — Ship to Foods.** Deploy LightGBM forecasts for the Foods category across all 10 pilot stores. Foods carries 71% of our test sample, shows the most balanced arm split, and a +$6.57/SKU/day lift that is robust under stratification. Projected 28-day impact across the ~2,200 Foods SKUs in our catalog: roughly $400k.
+**Phase 1 (next 28 days) — Ship to Foods.** Deploy LightGBM forecasts for Foods across all 10 stores. Foods is the largest category and accounts for about $5.5M of the $9.7M annual estimate.
 
-**Phase 2 (concurrent, 28 days) — Shadow run Hobbies and Household.** Run LightGBM in shadow mode for the other two categories, logging predictions side-by-side with current category-manager orders. This produces a fresh-data validation set without committing to a rollout. Hobbies in particular needs this — the experiment's apparent +159% lift was driven by outlier SKUs at one TX store and should not be taken at face value.
+**Phase 2 (concurrent, 28 days) — Shadow run Hobbies and Household.** Run LightGBM in shadow mode, logging its forecasts next to current orders, to check accuracy on fresh data before extending.
 
 **Phase 3 (gate before extending) — Three requirements:**
 
-1. **Confirmation A/B at n=400 per arm** to validate the lift at 80%+ power.
-2. **Finance partnership** to nail down overstock / stockout coefficients before any $/year number leaves this room.
-3. **Per-state, per-category error monitoring** in production, with particular attention to SNAP-eligible Foods (lift heterogeneity across states is a known finding from EDA).
+1. **A live store pilot.** The offline comparison assumes stock follows the forecast exactly; a live pilot measures real stock-outs and over-stock once orders, lead times and shelf limits are involved. Randomizing products would need about 650 per arm to detect a $6 effect; using each product's pre-pilot margin as a covariate would reduce that.
+2. **Finance sign-off on the overstock / stockout cost coefficients** before any $/year figure is used externally. The result holds under all three scenarios tested, but the dollar estimate depends on them.
+3. **Per-state, per-category error monitoring** in production, with particular attention to SNAP-eligible Foods.
 
 ## Risks & next steps
 
 | Risk | Mitigation |
 |---|---|
-| Wide CI on a single n=200 test | Confirmation test at n=400/arm before full rollout |
-| Cost-coefficient sensitivity | Finance partnership to commit to weights |
-| Cold-start SKUs (newly launched) | Out of scope for v1; fallback to existing process |
-| Long-horizon error compounding | Re-train monthly; reassess >14-day forecast accuracy |
-| Test window omits canonical M5 evaluation period | Documented in `docs/PRD_v2.md`; mitigated by shadow run on fresh data |
+| Offline estimate may not match live results | Live store pilot before full rollout |
+| Dollar estimate depends on cost coefficients | Finance sign-off; result holds under all three scenarios |
+| Cold-start products (newly launched) | Out of scope for v1; fall back to the existing process |
+| Long-horizon error compounding | Retrain monthly; reassess >14-day forecast accuracy |
+| One 28-day window | Shadow run on fresh data (Phase 2) |
 
-**Next milestone (30 days from now):** Phase 1 Foods rollout complete, Phase 2 shadow data collected, Phase 3 confirmation test launched.
+**Next milestone (30 days from now):** Phase 1 Foods rollout complete, Phase 2 shadow data collected, live pilot designed.
 
 ---
 
-*See `docs/model_card.md` for full technical detail, `docs/experiment_design.md` for the pre-registered analysis plan, and `notebooks/04_ab_test_analysis.ipynb` for the reproducible analysis.*
+*See `docs/model_card.md` for full technical detail, `docs/experiment_design.md` for the pre-registered analysis plan and deviations, and `notebooks/04_ab_test_analytics.ipynb` for the reproducible analysis.*

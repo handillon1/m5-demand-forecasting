@@ -2,7 +2,7 @@
 
 **Model:** `lgbm_v1` (point) + `lgbm_q{025,250,500,750,975}` (quantile)
 **Author:** Dillon Han
-**Last updated:** May 2026
+**Last updated:** May 2026 (results updated December 2026)
 
 ---
 
@@ -33,6 +33,7 @@ Daily unit-sales forecasting for **3,049 Walmart SKUs across 10 stores** in CA, 
 | Validation window | 2016-03-28 → 2016-04-24 (28 days) |
 | Test window | 2016-04-25 → 2016-05-22 (28 days, d_1914–d_1941) |
 | Training rows | ~31.7M |
+| Feature engineering | `notebooks/02_features.ipynb` |
 
 **Note on the test window.** The test window is the canonical M5 evaluation period (d_1914–d_1941, 2016-04-25 → 2016-05-22), taken from `sales_train_evaluation.csv` (1,941 days). The 28 days before it (d_1886–d_1913) are the validation window. Results use RMSE/MAE rather than the competition's WRMSSE metric, so they are not directly comparable to the M5 Kaggle leaderboard but are internally consistent.
 
@@ -98,6 +99,14 @@ Improvements are consistent across categories. The largest *absolute* RMSE reduc
 
 **Reading the importance chart:** `item_id` dominates because the model uses SKU identity as a base-rate lookup — expected behavior for a global forecaster across 30,490 series. Notably, rolling means outrank direct lags, which is consistent with high day-to-day noise in retail demand: smoothed history is more predictive than exact point lags. SNAP flags rank mid-pack — meaningful but not dominant.
 
+### Decision impact (offline, from notebook 04)
+
+Scored under both forecasts with actual prices and a cost-adjusted margin KPI (overstock at 20% of price, stockout at 100%):
+
+- **Top 200 products by revenue:** +$6.18 margin per product per day (+15.1%), 95% CI $4.75–$7.61; LightGBM earns more on 84% of them.
+- **All 30,100 eligible products:** +$745K over the 28-day test window (~$9.7M a year); LightGBM earns more on 79% of them.
+- **Bias on the same products:** LightGBM −1.0% of mean sales (top 200) and −1.4% (all eligible), within the ±3% acceptance criterion.
+
 ---
 
 ## Probabilistic forecasts (quantile regression extension)
@@ -114,7 +123,7 @@ A second set of LightGBM models was trained with `objective="quantile"` at q ∈
 | 0.75 | 0.447 | 77.2% | 75.0% |
 | 0.975 | 0.119 | **97.3%** | 97.5% |
 
-**95% prediction interval (q025–q975) empirical coverage: 97.3% — within 2 pp of target.**
+**The 95% prediction interval (q025–q975) contains 97.3% of actual values against a 95% target, so it is slightly too wide. The lower quantiles are badly miscalibrated because of zero sales (next section).** Quantile forecasts are 1-day-ahead (each day uses actual history), not the 28-day recursive horizon of `lgbm_v1`.
 
 ### Calibration is dominated by zero-inflation; conditional analysis reveals the truth
 
@@ -168,8 +177,8 @@ This fixes both the lower-tail saturation and the systematic under-prediction bi
 ## What we would do next (v2 roadmap)
 
 1. **Hurdle model for probabilistic forecasts** (priority 1) — see "Probabilistic forecasts" section above for the architecture and rationale.
-2. **Confirmation A/B test at n=400/arm** — see PM memo. Current pilot has 58% observed power; confirmation test required before production rollout.
+2. **Live store pilot** — see PM memo. The offline paired comparison is conclusive (+$6.18/product/day, p < 0.001), but it assumes stock follows the forecast exactly; a live pilot measures real stock-outs and over-stock.
 3. **Hierarchical reconciliation (MinT)** so store-level forecasts sum cleanly to state and total — required for top-down inventory rollups.
 4. **Promo elasticity** as a separate model that feeds `expected_price_lift` into the forecast features.
 5. **Cold-start handling** via item-similarity embeddings derived from `dept_id` × `cat_id` × launch-week peers.
-6. **MLflow tracking** wrapped around `src/train.py` for experiment versioning.
+6. **MLflow tracking** around the training step in notebook 03 for experiment versioning.

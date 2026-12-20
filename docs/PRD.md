@@ -2,17 +2,17 @@
 
 **Owner:** Dillon Han
 **Last updated:** May 2026
-**Status:** Phase 3 complete; Phase 4 (A/B test) in progress
+**Status:** Complete (Phases 1–4). See `docs/PM_memo.md` for the recommendation.
 
 ---
 
 ## Problem
 
-Category managers at our 10 pilot stores currently order inventory based on last-week sales plus intuition. This causes a **7% stock-out rate** on top-velocity SKUs and a **12% over-stock rate** on slow movers. The downstream impact: lost revenue from missed sales on the fast movers and tied-up working capital + markdown waste on the slow ones.
+Category managers at our 10 pilot stores currently order inventory based on last-week sales plus intuition. This causes a **7% stock-out rate** on top-velocity SKUs and a **12% over-stock rate** on slow movers (illustrative figures for this simulated case, not from the data). The downstream impact: lost revenue from missed sales on the fast movers and tied-up working capital + markdown waste on the slow ones.
 
 ## Goal (1-line)
 
-Reduce forecast error (RMSE) on the held-out test window by **≥10%** vs. a seasonal-naive baseline, unlocking a projected $X/store/week in working-capital savings (to be quantified in Phase 4's simulated A/B test).
+Reduce forecast error (RMSE) on the held-out test window by **≥10%** vs. a seasonal-naive baseline, and measure the margin impact in Phase 4's offline A/B test.
 
 ## Non-goals
 
@@ -41,11 +41,22 @@ The test window is the canonical M5 evaluation period (d_1914–d_1941, 2016-04-
 
 Acceptance criteria met. See `docs/model_card.md` for full performance breakdown.
 
+## Phase 4 results
+
+| Metric | Result |
+|---|---|
+| Margin lift, top 200 products (paired) | **+$6.18/product/day (+15.1%)**, 95% CI $4.75–$7.61, p < 0.001 |
+| Products where LightGBM earns more | 84% of the top 200; 79% of all 30,100 eligible |
+| All eligible products | +$745K over 28 days, ~$9.7M annualized (offline) |
+| Bias guardrail (±3%) | LightGBM −1.0% / −1.4% ✓; seasonal-naive +3.5% / −3.4% ✗ |
+
+Details and deviations from the pre-registered design: `docs/experiment_design.md`.
+
 ## Stakeholders & RACI
 
 | Role | Person |
 |---|---|
-| Responsible | DS-PM (you) |
+| Responsible | Dillon Han (DS-PM) |
 | Accountable | VP Merchandising (simulated) |
 | Consulted | Store Ops, Supply Chain |
 | Informed | Finance, Category Managers |

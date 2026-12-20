@@ -1,18 +1,21 @@
 # Retail Demand Forecasting — M5 Dataset
 
-> A Data Science Product Manager project: end-to-end demand forecasting with **SQL + Python + Tableau**, framed as a real DS-PM workflow — PRD → warehouse → model → pre-registered A/B test → executive memo → live dashboard.
+> A Data Science Product Manager project: end-to-end demand forecasting with **SQL + Python + Tableau + Power BI**, framed as a real DS-PM workflow — PRD → warehouse → model → pre-registered A/B test → executive memo → dashboards.
 
-**[M5 Demand Forecast Dashboard](https://public.tableau.com/app/profile/dillon.han3625/viz/5DemandForecastPilotResults/M5ForecastDashboard)**
+**[Tableau dashboard](https://public.tableau.com/app/profile/dillon.han3625/viz/5DemandForecastPilotResults/M5ForecastDashboard)** · **[Power BI dashboard](powerbi/)** (file in this repo)
 
 ---
 
 ## TL;DR
 
-Built an end-to-end retail demand-forecasting solution on the M5 dataset (3,049 products × 10 stores × 1,941 days = 59M sales rows). A LightGBM forecaster with Tweedie objective beats a seasonal-naive baseline by **25.6% on RMSE** (MAE 1.28 → 1.05), and a **pre-registered simulated A/B test** found a **+$12.08/SKU/day lift in cost-adjusted gross margin** (+31.9%, p=0.032, 95% CI $1.77–$23.42). The lift holds under the main cost assumptions but not under every alternative (see Methodology).
+Built an end-to-end retail demand-forecasting solution on the M5 dataset (3,049 products × 10 stores × 1,941 days = 59M sales rows).
 
-![A/B test: margin per SKU by arm](docs/img/08_ab_box.png)
+- **Forecast accuracy:** a LightGBM model with a Tweedie objective cuts forecast error by **25.6%** (RMSE) versus a seasonal-naive baseline, with similar gains in every category (25.0–27.5%).
+- **Business impact:** scoring the same 200 top-revenue products under both forecasts, LightGBM raises cost-adjusted margin by **$6.18 per product per day (+15.1%)**, 95% CI $4.75–$7.61, p < 0.001, and earns more on **84%** of them. Across all 30,100 eligible products, that's **about $9.7M a year** (offline estimate).
+- **Recommendation** ([PM memo](docs/PM_memo.md)): phased rollout starting with Foods, confirmed by a live store pilot.
+- **Validation:** the pre-registered randomized comparison had reported +$12.08 (+31.9%). About half of that came from the treatment group's products already earning more; the paired comparison removes that difference (see [experiment design](docs/experiment_design.md)).
 
-Recommended action in the [PM memo](docs/PM_memo.md): phased rollout starting with Foods, gated by a confirmation experiment at n=400/arm.
+![LightGBM earns more margin on 84% of the top 200 products](docs/img/15_paired_margin.png)
 
 ---
 
@@ -21,9 +24,9 @@ Recommended action in the [PM memo](docs/PM_memo.md): phased rollout starting wi
 | Phase | Result |
 |---|---|
 | **Data engineering** | PostgreSQL star schema loading 59M rows via bulk COPY (~3 min for the sales fact table). |
-| **Modeling** | LightGBM Tweedie reduces 28-day-horizon **RMSE by 25.6%** vs. seasonal-naive (MAE 1.28 → 1.05, bias within ±3%). Consistent gains across categories (Foods 25.0%, Hobbies 27.2%, Household 27.5%). |
-| **A/B test** | Pre-registered 200-SKU experiment. Treatment lifts per-SKU mean daily margin by **+$12.08 (+31.9%), p=0.032**. Robust to 2.5% trimming (p=0.013) and category stratification ($12.37 ≈ $12.08). |
-| **Business impact** | Annualized lift projection: **$19.7M (lower CI) – $260M (upper CI)**, point estimate $134M. |
+| **Modeling** | LightGBM Tweedie reduces 28-day-horizon **RMSE by 25.6%** vs. seasonal-naive (MAE 1.28 → 1.05, bias within ±3%). Gains in every category: Foods 25.0%, Hobbies 27.2%, Household 27.5%. |
+| **A/B test** | Same 200 products, both forecasts: **+$6.18/product/day (+15.1%), p < 0.001**, LightGBM better on 84%. Significant under all three cost scenarios (+12.2% to +29.2%). |
+| **Business impact** | All 30,100 eligible products: **+$745K over the 28-day window, ~$9.7M annualized** (Foods ~$5.5M, Household ~$3.1M, Hobbies ~$1.2M). |
 
 ---
 
@@ -32,9 +35,19 @@ Recommended action in the [PM memo](docs/PM_memo.md): phased rollout starting wi
 | Document | Purpose |
 |---|---|
 | [`docs/PRD.md`](docs/PRD.md) | Product Requirements Doc — problem, goal, success metrics, RACI, risks. |
-| [`docs/experiment_design.md`](docs/experiment_design.md) | Pre-registered A/B test plan + post-script documenting what was actually run. |
-| [`docs/model_card.md`](docs/model_card.md) | Full model technical detail: training data, architecture, performance, failure modes, ethics. |
-| [`docs/PM_memo.md`](docs/PM_memo.md) | 1-page executive memo with rollout recommendation. |
+| [`docs/experiment_design.md`](docs/experiment_design.md) | Pre-registered A/B test plan, plus a post-script on what was actually run and why the main analysis changed. |
+| [`docs/model_card.md`](docs/model_card.md) | Model detail: training data, architecture, performance, failure modes, ethics. |
+| [`docs/PM_memo.md`](docs/PM_memo.md) | 1-page executive memo with the rollout recommendation (simulated business case). |
+
+---
+
+## Dashboards
+
+**Power BI** — three pages: executive summary, forecast vs. actual sales, and A/B test lift by category and state, with filters down to store and product. File: [`powerbi/Forecasting Dashboard.pbix`](powerbi/).
+
+![Power BI dashboard](docs/img/powerbi_dashboard.png)
+
+**Tableau Public** — [M5 Demand Forecast Dashboard](https://public.tableau.com/app/profile/dillon.han3625/viz/5DemandForecastPilotResults/M5ForecastDashboard), built from the CSVs in `tableau/data/`.
 
 ---
 
@@ -42,10 +55,9 @@ Recommended action in the [PM memo](docs/PM_memo.md): phased rollout starting wi
 
 ```
 m5-demand-forecasting/
-├── README.md                     ← you are here
+├── README.md
 ├── LICENSE
-├── environment.yml               ← conda env (pinned)
-├── requirements.txt              ← pip alternative
+├── requirements.txt
 ├── .gitignore
 ├── data/
 │   ├── raw/                      ← M5 CSVs (gitignored — download from Kaggle)
@@ -57,20 +69,20 @@ m5-demand-forecasting/
 │   └── 04_views_features.sql     ← lightweight feature view
 ├── notebooks/
 │   ├── 00_load_raw.ipynb         ← CSV → Postgres via psycopg2 COPY
-│   ├── 01_eda.ipynb              ← 5 EDA charts + "what a PM should know"
-│   ├── 02_baseline_models.ipynb  ← Seasonal-naive baseline
-│   ├── 03_lightgbm_forecast.ipynb ← Training + recursive prediction + RMSE/MAE/bias
-│   ├── 04_ab_test_analytics.ipynb ← Pre-registered A/B test analysis
-│   └── 05_quantile_forecasts.ipynb ← Quantile (probabilistic) forecasts
+│   ├── 01_eda.ipynb              ← EDA charts + "what a PM should know"
+│   ├── 02_features.ipynb         ← lag, rolling and price features → features.parquet
+│   ├── 03_lightgbm_forecast.ipynb ← seasonal-naive baseline, training, recursive 28-day forecast
+│   ├── 04_ab_test_analytics.ipynb ← pre-registered A/B test + paired analysis + impact
+│   └── 05_quantile_forecasts.ipynb ← quantile (probabilistic) forecasts
+├── powerbi/                      ← Power BI dashboard
 ├── tableau/
-│   └── data/                     ← CSV inputs for the dashboard
-│   
+│   └── data/                     ← CSV inputs for the Tableau dashboard
 └── docs/
     ├── PRD.md
     ├── experiment_design.md
     ├── model_card.md
     ├── PM_memo.md
-    └── img/                      ← EDA charts and feature-importance plot
+    └── img/                      ← charts used in the docs
 ```
 
 ---
@@ -79,10 +91,10 @@ m5-demand-forecasting/
 
 ### Prerequisites
 
-- Python 3.11 (Anaconda recommended)
+- Python 3.11+
 - PostgreSQL 15+ running locally (database name `demand_forecasting`)
-- Tableau Public Desktop (free, optional — only needed to edit the dashboard)
 - Kaggle account to download the M5 dataset (~450 MB)
+- Optional: Tableau Public Desktop or Power BI Desktop to edit the dashboards
 
 ### Setup
 
@@ -91,9 +103,10 @@ m5-demand-forecasting/
 git clone https://github.com/handillon1/m5-demand-forecasting.git
 cd m5-demand-forecasting
 
-# 2. Create the Python environment
-conda env create -f environment.yml
-conda activate m5
+# 2. Create a Python environment and install dependencies
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
 # 3. Download M5 data
 # Visit https://www.kaggle.com/competitions/m5-forecasting-accuracy/data
@@ -104,10 +117,9 @@ conda activate m5
 
 # 4. Create the Postgres database
 psql -U postgres -c "CREATE DATABASE demand_forecasting;"
-
-# 5. Set your Postgres password for the notebooks
-export PG_PASSWORD=your_postgres_password   # Windows PowerShell: $env:PG_PASSWORD="..."
 ```
+
+The notebooks read the Postgres password from the `PG_PASSWORD` environment variable and ask for it if it isn't set.
 
 ### Run the pipeline
 
@@ -121,14 +133,14 @@ psql -U postgres -d demand_forecasting -f sql/02_dimensions.sql
 psql -U postgres -d demand_forecasting -f sql/03_fact_sales.sql
 psql -U postgres -d demand_forecasting -f sql/04_views_features.sql
 
-# Phase 2: EDA
+# Phase 2: EDA and features
 jupyter notebook notebooks/01_eda.ipynb
+jupyter notebook notebooks/02_features.ipynb
 
-# Phase 3: Models
-jupyter notebook notebooks/02_baseline_models.ipynb
+# Phase 3: Baseline and LightGBM forecast
 jupyter notebook notebooks/03_lightgbm_forecast.ipynb
 
-# Phase 4: A/B test
+# Phase 4: A/B test and business impact
 jupyter notebook notebooks/04_ab_test_analytics.ipynb
 
 # Extension: quantile forecasts
@@ -143,24 +155,25 @@ Each notebook runs top to bottom from a fresh kernel and uses parquet caches to 
 
 - **PostgreSQL bulk loading via `COPY`** is 5–10× faster than ORM-based `to_sql` for the 59M-row sales fact table. Wide-format CSV (1,941 daily columns) is melted in pandas first because Postgres caps tables at 1,600 columns.
 - **Recursive 28-day prediction** uses the model's own outputs to update lag features each day. Day-28 forecasts are built entirely from model-generated lag values — error compounds across the horizon and is one of the known failure modes documented in the [model card](docs/model_card.md).
-- **Tweedie objective** in LightGBM handles M5's heavy zero-inflation (73% of (SKU, day) cells have zero sales). Standard regression loss would bias the forecast toward over-prediction on slow movers.
-- **Pre-registered A/B test** locks in the hypothesis, KPI formula, sample size, alpha, and decision rule *before* unblinding results. The [experiment design doc](docs/experiment_design.md) includes a post-script with deviations from the plan and which supplementary analyses were run, in keeping with experimentation best practice.
-- **Cost-adjusted gross margin KPI** uses asymmetric over/under-stock penalties (20% / 100% of unit price) to match real retail economics. Sensitivity to the cost coefficients is reported explicitly — the result is significant at 20%/100% but tilts non-significant at a more conservative 30%/50%, which informs the rollout recommendation.
+- **Tweedie objective** in LightGBM handles M5's heavy zero-inflation (73% of product-days have zero sales). Standard regression loss would bias the forecast toward over-prediction on slow movers.
+- **Cost-adjusted margin KPI** uses asymmetric over/under-stock penalties (20% / 100% of unit price) to reflect retail economics, with results reported under two alternative cost scenarios.
+- **Paired A/B analysis.** The test was pre-registered as a randomized comparison of two groups of products. Because it's an offline evaluation, both forecasts exist for every product, so each product can be compared with itself. That paired comparison is the main result: it removes product-to-product differences between the groups, which had roughly doubled the randomized estimate. The [experiment design doc](docs/experiment_design.md) records the pre-registered result, the deviation, and why.
+- **Absolute bias guardrail.** The pre-registered guardrail compared treatment bias with control bias, which tripped because control's bias is near zero. On an absolute rule (bias within ±3% of mean sales), LightGBM passes and seasonal-naive does not.
 
 ---
 
 ## Extensions (completed)
 
-- **Quantile regression for prediction intervals.** Trained 5 LightGBM models at q=0.025, 0.25, 0.5, 0.75, 0.975 to produce probabilistic forecasts. The 95% prediction interval is calibrated within 2 pp of target (97.3% empirical vs. 97.5% target). However, conditional-on-positive-demand analysis revealed systematic under-prediction across all quantiles (median empirical coverage 19.7% vs. target 50%), traced to the standard zero-inflation saturation problem in quantile regression. Documented in the [model card](docs/model_card.md#probabilistic-forecasts-quantile-regression-extension); production fix (two-stage hurdle model) deferred to v2.
+- **Quantile regression for prediction intervals.** Trained 5 LightGBM models at q = 0.025, 0.25, 0.5, 0.75 and 0.975 to produce 1-day-ahead probabilistic forecasts. The 95% interval contains 97.3% of actual values (target 95%), so it is slightly too wide. Restricted to days with positive demand, all quantiles under-predict (the median covers only 19.7% of actuals vs a 50% target), a standard zero-inflation problem in quantile regression. Documented in the [model card](docs/model_card.md#probabilistic-forecasts-quantile-regression-extension); the fix (a two-stage hurdle model) is deferred to v2.
 
 ---
 
 ## What I would do next (v2 roadmap)
 
-1. **Hurdle model for probabilistic forecasts** (priority 1) — two-stage architecture: a P(units > 0) classifier feeding a conditional quantile-regression model. Resolves the systematic under-prediction bias diagnosed during the quantile extension.
-2. **Confirmation A/B test at n=400 per arm** before any production deployment. Current test had only 58% observed power; the recommended confirmation size is informed by post-hoc power analysis.
+1. **Live store pilot** before production deployment. The offline paired result is conclusive, but it assumes stock follows the forecast exactly; a live pilot measures real stock-outs and over-stock.
+2. **Hurdle model for probabilistic forecasts** — a P(units > 0) classifier feeding a conditional quantile model, to fix the under-prediction found in the quantile extension.
 3. **Hierarchical reconciliation (MinT)** so store-level forecasts sum cleanly to state and total — required for top-down inventory rollups.
-4. **Cold-start handling** via item-similarity embeddings derived from `dept_id` × `cat_id` × launch-week peers. Out of scope for v1.
+4. **Cold-start handling** via item-similarity embeddings derived from `dept_id` × `cat_id` × launch-week peers.
 5. **MLflow tracking** around model training for experiment versioning.
 6. **Refactor `notebooks/` → `src/` modules** (`features.py`, `train.py`, `evaluate.py`, `ab_test.py`) for a production-style codebase.
 
