@@ -34,7 +34,11 @@ desktop.ini
 *.twbx.bak
 ~$*
 
+# Spark local-mode leftovers
+spark-warehouse/
+metastore_db/
+derby.log
+
 # Local experiments, not part of the project
-spark/
 notebooks/*.py
 docs/experiment_design_v2.md
